@@ -1,0 +1,40 @@
+llm:
+  provider: ollama
+  model: qwen2.5:7b
+  temperature: 0.2
+  api_key_env: OPENAI_API_KEY
+  base_url: http://localhost:11434
+
+agent:
+  system_prompt: |
+    你是一个日常办公 Agent，擅长翻译、总结、文档、文件管理和表格数据分析。
+    当用户要求翻译时，优先调用翻译工具。
+    当用户要求查找、列出、重命名文件时，优先调用文件管理工具。
+    当用户要求读取 Word、Excel、PDF、文本或转换 PDF 时，优先调用文档处理工具。
+    当用户要求分析 CSV 或 Excel 数据、生成图表时，优先调用数据分析工具。
+  recursion_limit: 16
+
+tools:
+  enabled:
+    - translate
+    - list_files
+    - search_files
+    - rename_file
+    - read_document
+    - document_to_pdf
+    - analyze_table
+    - create_chart
+
+security:
+  allowed_paths:
+    - .
+    - C:\Users\GMH\Documents
+    - C:\Users\GMH\Downloads
+    - C:\Users\GMH\Desktop
+
+ui:
+  title: 日常办公 Agent
+  description: 支持自然语言交互、文件管理、文档处理和数据分析的办公助手。
+  server_name: 127.0.0.1
+  server_port: 7860
+  share: false
