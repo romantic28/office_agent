@@ -1,5 +1,16 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+DEFAULT_HF_ENDPOINT = "https://hf-mirror.com"
+
+project_root = Path(__file__).resolve().parents[1]
+load_dotenv(project_root / ".env", override=False)
+os.environ["HF_ENDPOINT"] = os.getenv("HF_ENDPOINT", DEFAULT_HF_ENDPOINT) or DEFAULT_HF_ENDPOINT
+
 from office_agent.agent.core import OfficeAgent
 from office_agent.config.settings import load_settings
 from office_agent.llm.factory import create_chat_model

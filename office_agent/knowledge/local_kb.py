@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from dataclasses import dataclass
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 from office_agent.config.settings import KnowledgeBaseConfig, load_settings
 from office_agent.tools.document_processing import read_document
 from office_agent.tools.safe_paths import ensure_existing_path, relative_to_workspace, resolve_safe_path
+
+
+DEFAULT_HF_ENDPOINT = "https://hf-mirror.com"
 
 
 @dataclass(frozen=True)
@@ -23,6 +29,7 @@ class LocalKnowledgeBase:
         self.persist_directory.mkdir(parents=True, exist_ok=True)
         self._client = None
         self._collection = None
+        self._embedding_model = None
 
     @property
     def collection(self):
@@ -36,10 +43,29 @@ class LocalKnowledgeBase:
             )
         return self._collection
 
-    def _embed(self, texts: list[str]) -> list[list[float]]:
-        from sentence_transformers import SentenceTransformer
+    def _ensure_huggingface_mirror(self) -> None:
+        project_root = Path(__file__).resolve().parents[2]
+        load_dotenv(project_root / ".env", override=False)
+        endpoint = os.getenv("HF_ENDPOINT", DEFAULT_HF_ENDPOINT) or DEFAULT_HF_ENDPOINT
+        os.environ["HF_ENDPOINT"] = endpoint
 
-        model = SentenceTransformer(self.config.embedding_model)
+        try:
+            import huggingface_hub.constants as hf_constants
+
+            hf_constants.ENDPOINT = endpoint.rstrip("/")
+        except Exception:
+            pass
+
+    def _get_embedding_model(self):
+        if self._embedding_model is None:
+            self._ensure_huggingface_mirror()
+            from sentence_transformers import SentenceTransformer
+
+            self._embedding_model = SentenceTransformer(self.config.embedding_model)
+        return self._embedding_model
+
+    def _embed(self, texts: list[str]) -> list[list[float]]:
+        model = self._get_embedding_model()
         embeddings = model.encode(texts, normalize_embeddings=True)
         return embeddings.tolist()
 
